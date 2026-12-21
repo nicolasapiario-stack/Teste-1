@@ -150,7 +150,16 @@ cena.background = new THREE.Color(0x87b5d6);
 cena.fog = new THREE.Fog(0x87b5d6, 18, 42);
 
 const camera = new THREE.PerspectiveCamera(58, innerWidth / innerHeight, 0.1, 100);
-camera.position.set(0, 2.1, 8.6);
+camera.position.set(0, 2.1, 14);
+let distanciaCamera = 14;
+function ajustarDistancia() {
+  // afasta a câmera até o muro inteiro caber na largura e na altura da tela
+  const vFov = THREE.MathUtils.degToRad(camera.fov);
+  const hFov = 2 * Math.atan(Math.tan(vFov / 2) * camera.aspect);
+  const distLargura = (11 / 2 + 0.8) / Math.tan(hFov / 2);
+  const distAltura = (6.875 / 2 + 1.6) / Math.tan(vFov / 2);
+  distanciaCamera = Math.max(distLargura, distAltura, 10.5);
+}
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setSize(innerWidth, innerHeight);
@@ -267,11 +276,11 @@ function soltarGota(origem, destino) {
   const i = proximaGota; proximaGota = (proximaGota + 1) % MAX_G;
   gotasPos[i * 3] = origem.x; gotasPos[i * 3 + 1] = origem.y; gotasPos[i * 3 + 2] = origem.z;
   const dir = destino.clone().sub(origem).normalize();
-  const vel = 15 + Math.random() * 4;
+  const vel = 24 + Math.random() * 5;
   gotasVel[i * 3]     = dir.x * vel + (Math.random() - 0.5) * 1.6;
   gotasVel[i * 3 + 1] = dir.y * vel + (Math.random() - 0.5) * 1.6;
   gotasVel[i * 3 + 2] = dir.z * vel + (Math.random() - 0.5) * 1.6;
-  gotasVida[i] = 0.75;
+  gotasVida[i] = 1.1;
 }
 
 // ---------- jogo ----------
@@ -342,7 +351,10 @@ addEventListener('resize', () => {
   camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(innerWidth, innerHeight);
+  ajustarDistancia();
 });
+ajustarDistancia();
+camera.position.z = distanciaCamera;
 
 function redesenharParede() {
   desenharParedeLimpa(paredeCanvas.getContext('2d'));
@@ -362,6 +374,7 @@ function animar() {
   // câmera acompanha a mira de leve, pra dar sensação de estar ali
   camera.position.x += (ponteiro.x * 0.9 - camera.position.x) * 0.05;
   camera.position.y += (2.1 + ponteiro.y * 0.45 - camera.position.y) * 0.05;
+  camera.position.z += (distanciaCamera - camera.position.z) * 0.08;
   camera.lookAt(ponteiro.x * 1.6, 1.9 + ponteiro.y * 0.7, 0);
 
   // onde o jato está mirando no muro
