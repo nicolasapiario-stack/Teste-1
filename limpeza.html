@@ -133,12 +133,12 @@ function sujarMuro() {
 
 function desenharMuroLimpo() {
   // argamassa entre os tijolos
-  ctx.fillStyle = '#cfc4b8';
+  ctx.fillStyle = '#e7ddd2';
   ctx.fillRect(0, 0, L, A);
 
   // muro de tijolos, fileira sim fileira não desencontrada
   const tijoloL = 96, tijoloA = 38, junta = 6;
-  const coresTijolo = ['#b45309', '#9a3412', '#c2410c', '#a16207', '#92400e', '#b91c1c', '#9f1239'];
+  const coresTijolo = ['#c2410c', '#ea580c', '#b94a22', '#d1603a', '#a83e1f', '#c8552a', '#9a3412', '#e0653a'];
   function corDoTijolo(linha, coluna) {
     // cor fixa por tijolo, pra não piscar a cada quadro
     const n = Math.abs(Math.sin(linha * 127.1 + coluna * 311.7) * 43758.5453);
