@@ -71,7 +71,6 @@
   <canvas id="tela" width="800" height="500"></canvas>
   <div class="botoes">
     <button id="reiniciar">Sujar de novo</button>
-    <button id="pressao" class="secundario">Pressão: forte</button>
   </div>
   <p class="ajuda">Segura e arrasta o mouse — ou o dedo, no celular — pra passar o jato de alta pressão no muro sujo.
   Limpa tudo pra revelar o nome escondido atrás da sujeira!</p>
@@ -368,15 +367,6 @@ function reiniciar() {
 }
 document.getElementById('reiniciar').addEventListener('click', reiniciar);
 
-document.getElementById('pressao').addEventListener('click', (e) => {
-  if (raioJato === 42) {
-    raioJato = 26;
-    e.target.textContent = 'Pressão: fraca';
-  } else {
-    raioJato = 42;
-    e.target.textContent = 'Pressão: forte';
-  }
-});
 
 sujarMuro();
 requestAnimationFrame(desenhar);
