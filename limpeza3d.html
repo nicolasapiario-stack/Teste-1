@@ -156,9 +156,9 @@ function ajustarDistancia() {
   // afasta a câmera até o muro inteiro caber na largura e na altura da tela
   const vFov = THREE.MathUtils.degToRad(camera.fov);
   const hFov = 2 * Math.atan(Math.tan(vFov / 2) * camera.aspect);
-  const distLargura = (11 / 2 + 0.8) / Math.tan(hFov / 2);
-  const distAltura = (6.875 / 2 + 1.6) / Math.tan(vFov / 2);
-  distanciaCamera = Math.max(distLargura, distAltura, 10.5);
+  const distLargura = (8.4 / 2 + 1.7) / Math.tan(hFov / 2);
+  const distAltura = (5.25 / 2 + 2.0) / Math.tan(vFov / 2);
+  distanciaCamera = Math.max(distLargura, distAltura, 12) * 1.12;
 }
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -218,7 +218,7 @@ const sujeiraTex = new THREE.CanvasTexture(sujeiraCanvas);
 sujeiraTex.colorSpace = THREE.SRGBColorSpace;
 sujeiraTex.anisotropy = 8;
 
-const MURO_L = 11, MURO_A = 6.875;
+const MURO_L = 8.4, MURO_A = 5.25;
 const lateral = new THREE.MeshStandardMaterial({ color: 0x9a3412, roughness: 0.9 });
 const muro = new THREE.Mesh(
   new THREE.BoxGeometry(MURO_L, MURO_A, 0.55),
@@ -372,10 +372,10 @@ function animar() {
   const agora = performance.now();
 
   // câmera acompanha a mira de leve, pra dar sensação de estar ali
-  camera.position.x += (ponteiro.x * 0.9 - camera.position.x) * 0.05;
-  camera.position.y += (2.1 + ponteiro.y * 0.45 - camera.position.y) * 0.05;
+  camera.position.x += (0 - camera.position.x) * 0.05;
+  camera.position.y += (2.0 - camera.position.y) * 0.05;
   camera.position.z += (distanciaCamera - camera.position.z) * 0.08;
-  camera.lookAt(ponteiro.x * 1.6, 1.9 + ponteiro.y * 0.7, 0);
+  camera.lookAt(0, 1.55, 0);
 
   // onde o jato está mirando no muro
   raycaster.setFromCamera(new THREE.Vector2(ponteiro.x, ponteiro.y), camera);
