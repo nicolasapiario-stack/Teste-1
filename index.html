@@ -68,7 +68,7 @@
   <canvas id="tela" width="400" height="400"></canvas>
   <button id="botao">Começar</button>
   <p class="ajuda">Use as setas do teclado ou W, A, S, D para mover a cobrinha.<br>
-  No celular, use os botões na tela. Coma as maçãs e não bata nas paredes nem em você mesmo!</p>
+  No celular, use os botões na tela. Coma as laranjas e não bata nas paredes nem em você mesmo!</p>
   <div class="controles">
     <span class="vazio"></span><button data-dir="cima" aria-label="Cima">▲</button><span class="vazio"></span>
     <button data-dir="esquerda" aria-label="Esquerda">◀</button><span class="vazio"></span><button data-dir="direita" aria-label="Direita">▶</button>
@@ -97,11 +97,11 @@ function desenhar() {
   ctx.fillStyle = '#1e293b';
   ctx.fillRect(0, 0, tela.width, tela.height);
 
-  // maçã
+  // laranja
   ctx.font = TAM + 'px serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText('🍎', maca.x * TAM + TAM / 2, maca.y * TAM + TAM / 2 + 1);
+  ctx.fillText('🍊', maca.x * TAM + TAM / 2, maca.y * TAM + TAM / 2 + 1);
 
   // cobrinha
   cobra.forEach((parte, i) => {
