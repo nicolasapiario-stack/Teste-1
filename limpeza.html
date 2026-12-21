@@ -219,7 +219,7 @@ function jatear(x, y) {
       tam: 1.4 + Math.random() * 2.6
     });
   }
-  if (!inicio && !ganhou) inicio = performance.now();
+  if (!inicio) inicio = performance.now();
 }
 
 function calcularLimpeza() {
@@ -235,7 +235,7 @@ function calcularLimpeza() {
   const pct = Math.round((limpo / total) * 100);
   document.getElementById('porcento').textContent = pct + '%';
   document.getElementById('progresso').style.width = pct + '%';
-  if (pct >= 88 && !ganhou) {
+  if (pct >= 99 && !ganhou) {
     ganhou = true;
     tempoFinal = inicio ? Math.round((performance.now() - inicio) / 1000) : 0;
   }
@@ -255,7 +255,7 @@ function desenhar(agora) {
   });
 
   // ponta da mangueira / bico do jato seguindo o ponteiro
-  if (ponteiro.dentro && !ganhou) {
+  if (ponteiro.dentro) {
     const { x, y } = ponteiro;
     if (ponteiro.apertado) {
       // leque do jato
@@ -289,7 +289,7 @@ function desenhar(agora) {
     ctx.setLineDash([]);
   }
 
-  if (inicio && !ganhou) {
+  if (inicio) {
     document.getElementById('tempo').textContent =
       Math.floor((agora - inicio) / 1000) + 's';
   }
@@ -304,7 +304,6 @@ function desenhar(agora) {
     ctx.fillText('🎉 Muro limpo!', L / 2, A - 62);
     ctx.font = '600 23px system-ui, sans-serif';
     ctx.fillText('Você revelou a Nico A Jato em ' + tempoFinal + 's', L / 2, A - 26);
-    document.getElementById('tempo').textContent = tempoFinal + 's';
   }
 
   requestAnimationFrame(desenhar);
@@ -322,7 +321,7 @@ let ultimaPos = null;
 function mover(e) {
   const p = posicao(e);
   ponteiro.x = p.x; ponteiro.y = p.y; ponteiro.dentro = true;
-  if (ponteiro.apertado && !ganhou) {
+  if (ponteiro.apertado) {
     // jateia no caminho todo, sem deixar buraco se arrastar rápido
     if (ultimaPos) {
       const dist = Math.hypot(p.x - ultimaPos.x, p.y - ultimaPos.y);
