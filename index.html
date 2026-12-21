@@ -78,10 +78,12 @@
 <script>
 const tela = document.getElementById('tela');
 const ctx = tela.getContext('2d');
-const TAM = 20;                 // tamanho de cada quadradinho
-const GRADE = tela.width / TAM; // 20 x 20
+const TAM = 20;
+const GRADE = tela.width / TAM;
+const PASSO_MS = 140;
 
-let cobra, direcao, proximaDirecao, maca, pontos, recorde = 0, timer = null;
+let cobra, cobraAnterior, direcao, proximaDirecao, maca, pontos, recorde = 0, timer = null;
+let ultimoPasso = 0, animacao = null, acabou = false;
 
 function novaMaca() {
   while (true) {
@@ -93,7 +95,35 @@ function novaMaca() {
   }
 }
 
-function desenhar() {
+// Posições suaves da cobra: interpola entre o passo anterior e o atual
+// e aplica uma onda lateral que viaja pelo corpo, igual cobra de verdade.
+function pontosDaCobra(agora) {
+  const t = timer ? Math.min(1, (agora - ultimoPasso) / PASSO_MS) : 1;
+  return cobra.map((parte, i) => {
+    const anterior = cobraAnterior[Math.min(i, cobraAnterior.length - 1)] || parte;
+    const gx = anterior.x + (parte.x - anterior.x) * t;
+    const gy = anterior.y + (parte.y - anterior.y) * t;
+    let x = gx * TAM + TAM / 2;
+    let y = gy * TAM + TAM / 2;
+
+    // direção desse pedaço do corpo, para ondular de lado
+    const vizinho = cobra[Math.max(0, i - 1)];
+    let dx = parte.x - vizinho.x;
+    let dy = parte.y - vizinho.y;
+    if (i === 0) { dx = direcao.x; dy = direcao.y; }
+    const norma = Math.hypot(dx, dy) || 1;
+    const perpX = -dy / norma;
+    const perpY = dx / norma;
+
+    const amplitude = i === 0 ? 2 : 5;
+    const onda = Math.sin(agora / 110 - i * 0.75) * amplitude;
+    x += perpX * onda;
+    y += perpY * onda;
+    return { x, y };
+  });
+}
+
+function desenhar(agora = performance.now()) {
   ctx.fillStyle = '#1e293b';
   ctx.fillRect(0, 0, tela.width, tela.height);
 
@@ -112,13 +142,62 @@ function desenhar() {
   ctx.textBaseline = 'middle';
   ctx.fillText('🍊', maca.x * TAM + TAM / 2, maca.y * TAM + TAM / 2 + 1);
 
-  // cobrinha
-  cobra.forEach((parte, i) => {
-    ctx.fillStyle = i === 0 ? '#4ade80' : '#22c55e';
+  // cobrinha ondulada: corpo redondo e contínuo, da cauda até a cabeça
+  const pontosCobra = pontosDaCobra(agora);
+  for (let i = pontosCobra.length - 1; i >= 0; i--) {
+    const p = pontosCobra[i];
+    const raio = Math.max(5, 10 - i * 0.25);
+    ctx.fillStyle = i === 0 ? '#4ade80' : (i % 2 ? '#22c55e' : '#16a34a');
     ctx.beginPath();
-    ctx.roundRect(parte.x * TAM + 1, parte.y * TAM + 1, TAM - 2, TAM - 2, 5);
+    ctx.arc(p.x, p.y, raio, 0, Math.PI * 2);
     ctx.fill();
+  }
+
+  // olhos da cabeça, olhando para onde ela anda
+  const cabeca = pontosCobra[0];
+  const perpX = -direcao.y;
+  const perpY = direcao.x;
+  [-1, 1].forEach(lado => {
+    const olhoX = cabeca.x + direcao.x * 4 + perpX * lado * 4;
+    const olhoY = cabeca.y + direcao.y * 4 + perpY * lado * 4;
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath(); ctx.arc(olhoX, olhoY, 3.2, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#052e16';
+    ctx.beginPath(); ctx.arc(olhoX + direcao.x * 1.2, olhoY + direcao.y * 1.2, 1.7, 0, Math.PI * 2); ctx.fill();
   });
+
+  // linguinha de vez em quando
+  if (Math.sin(agora / 450) > 0.75) {
+    const pontaX = cabeca.x + direcao.x * 15;
+    const pontaY = cabeca.y + direcao.y * 15;
+    ctx.strokeStyle = '#f87171';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(cabeca.x + direcao.x * 9, cabeca.y + direcao.y * 9);
+    ctx.lineTo(pontaX, pontaY);
+    ctx.moveTo(pontaX, pontaY);
+    ctx.lineTo(pontaX + direcao.x * 4 + perpX * 3, pontaY + direcao.y * 4 + perpY * 3);
+    ctx.moveTo(pontaX, pontaY);
+    ctx.lineTo(pontaX + direcao.x * 4 - perpX * 3, pontaY + direcao.y * 4 - perpY * 3);
+    ctx.stroke();
+  }
+
+  if (acabou) {
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.8)';
+    ctx.fillRect(0, 0, tela.width, tela.height);
+    ctx.fillStyle = '#e2e8f0';
+    ctx.font = 'bold 28px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('Fim de jogo!', tela.width / 2, tela.height / 2 - 16);
+    ctx.font = '18px system-ui, sans-serif';
+    ctx.fillText('Você fez ' + pontos + ' pontos', tela.width / 2, tela.height / 2 + 20);
+  }
+}
+
+function animar(agora) {
+  desenhar(agora);
+  animacao = requestAnimationFrame(animar);
 }
 
 function passo() {
@@ -129,6 +208,8 @@ function passo() {
   const bateuNela = cobra.some(p => p.x === cabeca.x && p.y === cabeca.y);
   if (bateuParede || bateuNela) return fimDeJogo();
 
+  cobraAnterior = cobra.map(p => ({ ...p }));
+  ultimoPasso = performance.now();
   cobra.unshift(cabeca);
   if (cabeca.x === maca.x && cabeca.y === maca.y) {
     pontos += 10;
@@ -137,38 +218,35 @@ function passo() {
   } else {
     cobra.pop();
   }
-  desenhar();
 }
 
 function comecar() {
-  cobra = [{ x: 10, y: 10 }, { x: 9, y: 10 }, { x: 8, y: 10 }];
+  cobra = [{ x: 10, y: 10 }, { x: 9, y: 10 }, { x: 8, y: 10 }, { x: 7, y: 10 }, { x: 6, y: 10 }];
+  cobraAnterior = cobra.map(p => ({ ...p }));
   direcao = { x: 1, y: 0 };
   proximaDirecao = direcao;
   pontos = 0;
+  acabou = false;
   document.getElementById('pontos').textContent = '0';
   maca = novaMaca();
   document.getElementById('botao').textContent = 'Reiniciar';
   clearInterval(timer);
-  desenhar();
-  timer = setInterval(passo, 140);
+  ultimoPasso = performance.now();
+  timer = setInterval(passo, PASSO_MS);
+  if (!animacao) animacao = requestAnimationFrame(animar);
 }
 
 function fimDeJogo() {
   clearInterval(timer);
   timer = null;
+  acabou = true;
+  cobraAnterior = cobra.map(p => ({ ...p }));
   if (pontos > recorde) {
     recorde = pontos;
     document.getElementById('recorde').textContent = recorde;
   }
-  ctx.fillStyle = 'rgba(15, 23, 42, 0.8)';
-  ctx.fillRect(0, 0, tela.width, tela.height);
-  ctx.fillStyle = '#e2e8f0';
-  ctx.font = 'bold 28px system-ui, sans-serif';
-  ctx.textAlign = 'center';
-  ctx.fillText('Fim de jogo!', tela.width / 2, tela.height / 2 - 16);
-  ctx.font = '18px system-ui, sans-serif';
-  ctx.fillText('Você fez ' + pontos + ' pontos', tela.width / 2, tela.height / 2 + 20);
   document.getElementById('botao').textContent = 'Jogar de novo';
+  desenhar();
 }
 
 const DIRECOES = {
@@ -180,7 +258,6 @@ const DIRECOES = {
 
 function mudarDirecao(nome) {
   const nova = DIRECOES[nome];
-  // não deixa virar de costas de uma vez
   if (nova.x === -direcao.x && nova.y === -direcao.y) return;
   proximaDirecao = nova;
 }
@@ -205,11 +282,14 @@ document.querySelectorAll('.controles button').forEach(botao => {
 
 document.getElementById('botao').addEventListener('click', comecar);
 
-// tela inicial
-cobra = [{ x: 10, y: 10 }, { x: 9, y: 10 }, { x: 8, y: 10 }];
+// tela inicial, já ondulando
+cobra = [{ x: 10, y: 10 }, { x: 9, y: 10 }, { x: 8, y: 10 }, { x: 7, y: 10 }, { x: 6, y: 10 }];
+cobraAnterior = cobra.map(p => ({ ...p }));
 direcao = { x: 1, y: 0 };
+proximaDirecao = direcao;
+pontos = 0;
 maca = { x: 14, y: 10 };
-desenhar();
+animacao = requestAnimationFrame(animar);
 </script>
 </body>
 </html>
