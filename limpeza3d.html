@@ -241,34 +241,49 @@ cena.add(sujeiraMesh);
 {
   const casa = new THREE.Group();
   const paredeCasa = new THREE.MeshStandardMaterial({ color: 0xf5e6c8, roughness: 0.9 });
-  const corpoCasa = new THREE.Mesh(new THREE.BoxGeometry(19, 7.5, 1.2), paredeCasa);
-  corpoCasa.position.set(0, 2.2, -3.2);
+  const corpoCasa = new THREE.Mesh(new THREE.BoxGeometry(19, 7.5, 6), paredeCasa);
+  corpoCasa.position.set(0, 2.2, -5);
   corpoCasa.castShadow = true; corpoCasa.receiveShadow = true;
   casa.add(corpoCasa);
 
-  // telhado
+  // telhado de duas águas, como o de uma casa de verdade:
+  // prisma triangular com a cumeeira de um lado ao outro e beiral sobrando
+  const formaTelhado = new THREE.Shape();
+  formaTelhado.moveTo(-3.7, 0);
+  formaTelhado.lineTo(3.7, 0);
+  formaTelhado.lineTo(0, 3.1);
+  formaTelhado.closePath();
+  const geoTelhado = new THREE.ExtrudeGeometry(formaTelhado, { depth: 20.6, bevelEnabled: false });
   const telhado = new THREE.Mesh(
-    new THREE.ConeGeometry(11.5, 3.4, 4),
+    geoTelhado,
     new THREE.MeshStandardMaterial({ color: 0x9a3412, roughness: 0.85, flatShading: true })
   );
-  telhado.rotation.y = Math.PI / 4;
-  telhado.scale.set(1.25, 1, 0.42);
-  telhado.position.set(0, 7.6, -3.2);
+  telhado.rotation.y = Math.PI / 2;
+  telhado.position.set(-10.3, 5.9, -5);
   telhado.castShadow = true;
   casa.add(telhado);
+
+  // chaminé
+  const chamine = new THREE.Mesh(
+    new THREE.BoxGeometry(0.9, 2.2, 0.9),
+    new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.9 })
+  );
+  chamine.position.set(6.5, 8.3, -5);
+  chamine.castShadow = true;
+  casa.add(chamine);
 
   // janelas com moldura e vidro
   const moldura = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6 });
   const vidro = new THREE.MeshStandardMaterial({ color: 0x7dd3fc, roughness: 0.15, metalness: 0.4 });
   [-6.8, -3.4, 3.4, 6.8].forEach(x => {
     const m = new THREE.Mesh(new THREE.BoxGeometry(1.7, 2.1, 0.12), moldura);
-    m.position.set(x, 3.6, -2.55); casa.add(m);
+    m.position.set(x, 3.6, -1.94); casa.add(m);
     const v = new THREE.Mesh(new THREE.BoxGeometry(1.45, 1.85, 0.14), vidro);
-    v.position.set(x, 3.6, -2.54); casa.add(v);
+    v.position.set(x, 3.6, -1.93); casa.add(v);
     const cruzV = new THREE.Mesh(new THREE.BoxGeometry(0.09, 1.85, 0.16), moldura);
-    cruzV.position.set(x, 3.6, -2.53); casa.add(cruzV);
+    cruzV.position.set(x, 3.6, -1.92); casa.add(cruzV);
     const cruzH = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.09, 0.16), moldura);
-    cruzH.position.set(x, 3.6, -2.53); casa.add(cruzH);
+    cruzH.position.set(x, 3.6, -1.92); casa.add(cruzH);
   });
 
   // porta no meio, aparecendo por cima do muro
@@ -276,13 +291,13 @@ cena.add(sujeiraMesh);
     new THREE.BoxGeometry(1.6, 3.4, 0.14),
     new THREE.MeshStandardMaterial({ color: 0x7c2d12, roughness: 0.7 })
   );
-  porta.position.set(0, 0.6, -2.54);
+  porta.position.set(0, 0.6, -1.93);
   casa.add(porta);
   const macaneta = new THREE.Mesh(
     new THREE.SphereGeometry(0.09, 12, 12),
     new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.8, roughness: 0.3 })
   );
-  macaneta.position.set(0.55, 0.6, -2.42);
+  macaneta.position.set(0.55, 0.6, -1.8);
   casa.add(macaneta);
 
   // árvores dos lados
