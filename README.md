@@ -1,8 +1,10 @@
-# 🐍 Jogo da Cobrinha
+# 🐍 Jogo da Cobrinha + 💦 Limpe o Muro
 
-Um jogo da cobrinha simples, feito em HTML, CSS e JavaScript puro — sem precisar instalar nada.
+Dois joguinhos simples, feitos em HTML, CSS e JavaScript puro — sem precisar instalar nada.
 
-## Como jogar
+**Jogar direto:** https://nicolasapiario-stack.github.io/Teste-1/
+
+## 🐍 Jogo da Cobrinha (`index.html`)
 
 Abra o arquivo `index.html` no navegador e clique em **Começar**.
 
@@ -10,6 +12,13 @@ Abra o arquivo `index.html` no navegador e clique em **Começar**.
 - **Celular:** use os botões na tela
 
 Coma as laranjas 🍊 para crescer e somar pontos. O jogo acaba se a cobrinha bater na parede ou nela mesma.
+
+## 💦 Limpe o Muro — Nico A Jato (`limpeza.html`)
+
+**Jogar direto:** https://nicolasapiario-stack.github.io/Teste-1/limpeza.html
+
+Segure e arraste o mouse — ou o dedo, no celular — para passar o jato de alta pressão no muro sujo.
+Limpe tudo para revelar o nome **Nico A Jato** escondido atrás da sujeira!
 
 ## Feito com
 

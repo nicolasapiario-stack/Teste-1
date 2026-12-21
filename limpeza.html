@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nico A Jato — Limpe o Muro</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: #0f172a;
+    color: #e2e8f0;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    gap: 14px;
+  }
+  h1 { font-size: 28px; text-align: center; }
+  .placar { display: flex; gap: 24px; font-size: 18px; flex-wrap: wrap; justify-content: center; }
+  .placar strong { color: #38bdf8; }
+  .barra {
+    width: min(800px, 94vw);
+    height: 16px;
+    background: #334155;
+    border-radius: 999px;
+    overflow: hidden;
+    border: 2px solid #000;
+  }
+  .barra div {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #38bdf8, #4ade80);
+    transition: width .3s;
+  }
+  canvas {
+    background: #e7e5e4;
+    border: 3px solid #000;
+    border-radius: 12px;
+    width: min(800px, 94vw);
+    height: auto;
+    touch-action: none;
+    cursor: none;
+  }
+  .botoes { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+  button {
+    background: #38bdf8;
+    color: #082f49;
+    border: none;
+    border-radius: 999px;
+    padding: 12px 26px;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  button:hover { background: #0ea5e9; }
+  button.secundario { background: #334155; color: #e2e8f0; }
+  .ajuda { color: #94a3b8; font-size: 14px; text-align: center; line-height: 1.5; max-width: 640px; }
+  a { color: #38bdf8; }
+</style>
+</head>
+<body>
+  <h1>💦 Nico A Jato — Limpe o Muro</h1>
+  <div class="placar">
+    <span>Limpo: <strong id="porcento">0%</strong></span>
+    <span>Tempo: <strong id="tempo">0s</strong></span>
+  </div>
+  <div class="barra"><div id="progresso"></div></div>
+  <canvas id="tela" width="800" height="500"></canvas>
+  <div class="botoes">
+    <button id="reiniciar">Sujar de novo</button>
+    <button id="pressao" class="secundario">Pressão: forte</button>
+  </div>
+  <p class="ajuda">Segura e arrasta o mouse — ou o dedo, no celular — pra passar o jato de alta pressão no muro sujo.
+  Limpa tudo pra revelar o nome escondido atrás da sujeira!</p>
+  <p class="ajuda"><a href="./">← Voltar pro jogo da cobrinha</a></p>
+
+<script>
+const tela = document.getElementById('tela');
+const ctx = tela.getContext('2d');
+const L = tela.width, A = tela.height;
+
+// camada de sujeira, apagada pelo jato
+const sujeira = document.createElement('canvas');
+sujeira.width = L; sujeira.height = A;
+const sctx = sujeira.getContext('2d');
+
+let ponteiro = { x: L / 2, y: A / 2, dentro: false, apertado: false };
+let particulas = [];
+let inicio = null, tempoFinal = null, ganhou = false;
+let raioJato = 42;
+let ultimoCalculo = 0;
+
+function sujarMuro() {
+  sctx.globalCompositeOperation = 'source-over';
+  // base encardida
+  const grad = sctx.createLinearGradient(0, 0, 0, A);
+  grad.addColorStop(0, '#78716c');
+  grad.addColorStop(0.6, '#57534e');
+  grad.addColorStop(1, '#44403c');
+  sctx.fillStyle = grad;
+  sctx.fillRect(0, 0, L, A);
+
+  // manchas de limo, barro e poeira
+  const cores = ['rgba(63,98,18,0.35)', 'rgba(120,53,15,0.4)', 'rgba(41,37,36,0.45)',
+                 'rgba(146,64,14,0.3)', 'rgba(28,25,23,0.35)', 'rgba(101,163,13,0.22)'];
+  for (let i = 0; i < 900; i++) {
+    sctx.fillStyle = cores[Math.floor(Math.random() * cores.length)];
+    sctx.beginPath();
+    sctx.ellipse(Math.random() * L, Math.random() * A,
+      8 + Math.random() * 55, 5 + Math.random() * 32,
+      Math.random() * Math.PI, 0, Math.PI * 2);
+    sctx.fill();
+  }
+  // respingos pequenos
+  for (let i = 0; i < 5000; i++) {
+    sctx.fillStyle = cores[Math.floor(Math.random() * cores.length)];
+    sctx.fillRect(Math.random() * L, Math.random() * A, 2.5, 2.5);
+  }
+  // escorridos verticais
+  for (let i = 0; i < 70; i++) {
+    const x = Math.random() * L;
+    sctx.strokeStyle = 'rgba(41,37,36,0.28)';
+    sctx.lineWidth = 2 + Math.random() * 7;
+    sctx.beginPath();
+    sctx.moveTo(x, Math.random() * A * 0.4);
+    sctx.lineTo(x + (Math.random() - 0.5) * 14, A * (0.55 + Math.random() * 0.45));
+    sctx.stroke();
+  }
+}
+
+function desenharMuroLimpo() {
+  // parede limpa, clarinha
+  const grad = ctx.createLinearGradient(0, 0, 0, A);
+  grad.addColorStop(0, '#fafaf9');
+  grad.addColorStop(1, '#d6d3d1');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, L, A);
+
+  // tijolinhos / blocos do muro
+  ctx.strokeStyle = 'rgba(120,113,108,0.35)';
+  ctx.lineWidth = 2;
+  for (let y = 0; y <= A; y += 50) {
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(L, y); ctx.stroke();
+    const desloca = (y / 50) % 2 ? 60 : 0;
+    for (let x = desloca; x <= L; x += 120) {
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y + 50); ctx.stroke();
+    }
+  }
+
+  // nome escondido atrás da sujeira
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#0284c7';
+  ctx.font = '900 118px system-ui, sans-serif';
+  ctx.fillText('NICO', L / 2, A / 2 - 72);
+  ctx.fillStyle = '#16a34a';
+  ctx.font = '900 104px system-ui, sans-serif';
+  ctx.fillText('A JATO', L / 2, A / 2 + 48);
+  ctx.font = '44px serif';
+  ctx.fillText('💦', L / 2 - 252, A / 2 - 78);
+  ctx.fillText('💦', L / 2 + 252, A / 2 - 78);
+  ctx.fillStyle = '#475569';
+  ctx.font = '600 27px system-ui, sans-serif';
+  ctx.fillText('Lavagem de calçadas • Orçamento gratuito', L / 2, A / 2 + 132);
+}
+
+function jatear(x, y) {
+  // apaga a sujeira com borda suave, igual jato de verdade
+  const grad = sctx.createRadialGradient(x, y, 0, x, y, raioJato);
+  grad.addColorStop(0, 'rgba(0,0,0,1)');
+  grad.addColorStop(0.72, 'rgba(0,0,0,0.92)');
+  grad.addColorStop(1, 'rgba(0,0,0,0)');
+  sctx.globalCompositeOperation = 'destination-out';
+  sctx.fillStyle = grad;
+  sctx.beginPath();
+  sctx.arc(x, y, raioJato, 0, Math.PI * 2);
+  sctx.fill();
+  sctx.globalCompositeOperation = 'source-over';
+
+  // gotinhas voando
+  for (let i = 0; i < 7; i++) {
+    const ang = Math.random() * Math.PI * 2;
+    const vel = 1 + Math.random() * 3.4;
+    particulas.push({
+      x, y,
+      vx: Math.cos(ang) * vel,
+      vy: Math.sin(ang) * vel - 0.6,
+      vida: 22 + Math.random() * 16,
+      tam: 1.4 + Math.random() * 2.6
+    });
+  }
+  if (!inicio && !ganhou) inicio = performance.now();
+}
+
+function calcularLimpeza() {
+  const passo = 10;
+  const dados = sctx.getImageData(0, 0, L, A).data;
+  let total = 0, limpo = 0;
+  for (let y = 0; y < A; y += passo) {
+    for (let x = 0; x < L; x += passo) {
+      total++;
+      if (dados[(y * L + x) * 4 + 3] < 40) limpo++;
+    }
+  }
+  const pct = Math.round((limpo / total) * 100);
+  document.getElementById('porcento').textContent = pct + '%';
+  document.getElementById('progresso').style.width = pct + '%';
+  if (pct >= 88 && !ganhou) {
+    ganhou = true;
+    tempoFinal = inicio ? Math.round((performance.now() - inicio) / 1000) : 0;
+  }
+  return pct;
+}
+
+function desenhar(agora) {
+  desenharMuroLimpo();
+  ctx.drawImage(sujeira, 0, 0);
+
+  // partículas de água
+  particulas = particulas.filter(p => p.vida > 0);
+  particulas.forEach(p => {
+    p.x += p.vx; p.y += p.vy; p.vy += 0.12; p.vida--;
+    ctx.fillStyle = 'rgba(56,189,248,0.75)';
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.tam, 0, Math.PI * 2); ctx.fill();
+  });
+
+  // ponta da mangueira / bico do jato seguindo o ponteiro
+  if (ponteiro.dentro && !ganhou) {
+    const { x, y } = ponteiro;
+    if (ponteiro.apertado) {
+      // leque do jato
+      ctx.save();
+      ctx.strokeStyle = 'rgba(125,211,252,0.55)';
+      ctx.lineWidth = 3;
+      for (let i = -3; i <= 3; i++) {
+        ctx.beginPath();
+        ctx.moveTo(x - 34, y + 30);
+        ctx.lineTo(x + i * 11, y - 8 + Math.abs(i) * 4);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+    // bico metálico
+    ctx.save();
+    ctx.translate(x - 38, y + 34);
+    ctx.rotate(-0.72);
+    ctx.fillStyle = '#1f2937';
+    ctx.fillRect(-7, -34, 14, 42);
+    ctx.fillStyle = '#f59e0b';
+    ctx.fillRect(-5, -42, 10, 10);
+    ctx.fillStyle = '#111827';
+    ctx.fillRect(-10, 6, 20, 26);
+    ctx.restore();
+    // círculo do alcance do jato
+    ctx.strokeStyle = 'rgba(56,189,248,0.5)';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([6, 6]);
+    ctx.beginPath(); ctx.arc(x, y, raioJato, 0, Math.PI * 2); ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  if (inicio && !ganhou) {
+    document.getElementById('tempo').textContent =
+      Math.floor((agora - inicio) / 1000) + 's';
+  }
+
+  if (ganhou) {
+    ctx.fillStyle = 'rgba(8,47,73,0.72)';
+    ctx.fillRect(0, A - 96, L, 96);
+    ctx.fillStyle = '#ffffff';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = '900 40px system-ui, sans-serif';
+    ctx.fillText('🎉 Muro limpo!', L / 2, A - 62);
+    ctx.font = '600 23px system-ui, sans-serif';
+    ctx.fillText('Você revelou a Nico A Jato em ' + tempoFinal + 's', L / 2, A - 26);
+    document.getElementById('tempo').textContent = tempoFinal + 's';
+  }
+
+  requestAnimationFrame(desenhar);
+}
+
+function posicao(e) {
+  const r = tela.getBoundingClientRect();
+  return {
+    x: (e.clientX - r.left) * (L / r.width),
+    y: (e.clientY - r.top) * (A / r.height)
+  };
+}
+
+let ultimaPos = null;
+function mover(e) {
+  const p = posicao(e);
+  ponteiro.x = p.x; ponteiro.y = p.y; ponteiro.dentro = true;
+  if (ponteiro.apertado && !ganhou) {
+    // jateia no caminho todo, sem deixar buraco se arrastar rápido
+    if (ultimaPos) {
+      const dist = Math.hypot(p.x - ultimaPos.x, p.y - ultimaPos.y);
+      const passos = Math.max(1, Math.floor(dist / 9));
+      for (let i = 1; i <= passos; i++) {
+        jatear(ultimaPos.x + (p.x - ultimaPos.x) * i / passos,
+               ultimaPos.y + (p.y - ultimaPos.y) * i / passos);
+      }
+    } else {
+      jatear(p.x, p.y);
+    }
+    const agora = performance.now();
+    if (agora - ultimoCalculo > 350) {
+      ultimoCalculo = agora;
+      calcularLimpeza();
+    }
+  }
+  ultimaPos = p;
+}
+
+tela.addEventListener('pointerdown', e => {
+  e.preventDefault();
+  tela.setPointerCapture(e.pointerId);
+  ponteiro.apertado = true;
+  ultimaPos = null;
+  mover(e);
+});
+tela.addEventListener('pointermove', mover);
+tela.addEventListener('pointerup', () => {
+  ponteiro.apertado = false;
+  ultimaPos = null;
+  calcularLimpeza();
+});
+tela.addEventListener('pointerleave', () => { ponteiro.dentro = false; });
+tela.addEventListener('pointerenter', () => { ponteiro.dentro = true; });
+
+function reiniciar() {
+  sujarMuro();
+  particulas = [];
+  inicio = null; tempoFinal = null; ganhou = false;
+  document.getElementById('porcento').textContent = '0%';
+  document.getElementById('progresso').style.width = '0%';
+  document.getElementById('tempo').textContent = '0s';
+}
+document.getElementById('reiniciar').addEventListener('click', reiniciar);
+
+document.getElementById('pressao').addEventListener('click', (e) => {
+  if (raioJato === 42) {
+    raioJato = 26;
+    e.target.textContent = 'Pressão: fraca';
+  } else {
+    raioJato = 42;
+    e.target.textContent = 'Pressão: forte';
+  }
+});
+
+sujarMuro();
+requestAnimationFrame(desenhar);
+</script>
+</body>
+</html>
