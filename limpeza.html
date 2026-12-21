@@ -166,28 +166,96 @@ function desenharMuroLimpo() {
     }
   }
 
-  // nome pintado no muro, escondido atrás da sujeira
-  ctx.textAlign = 'center';
+  // logo igual ao da @nico_ajato: NICO bem grosso e condensado,
+  // pistola dentro do O, lança saindo pra direita e "a jato" pequeno embaixo dela
+  ctx.save();
   ctx.textBaseline = 'middle';
   ctx.lineJoin = 'round';
-  ctx.shadowColor = 'rgba(0,0,0,0.55)';
-  ctx.shadowBlur = 0;
-  ctx.shadowOffsetY = 5;
-  ctx.strokeStyle = '#082f49';
-  ctx.lineWidth = 14;
-  ctx.font = '900 118px system-ui, sans-serif';
-  ctx.strokeText('NICO', L / 2, A / 2 - 72);
+  const fonteLogo = '900 168px "Arial Narrow", "Liberation Sans Narrow", Impact, system-ui, sans-serif';
+  ctx.font = fonteLogo;
+  const larguraNico = ctx.measureText('NICO').width;
+  const larguraNic = ctx.measureText('NIC').width;
+  const larguraO = ctx.measureText('O').width;
+  const centroY = A / 2 - 34;
+  const inicioX = L / 2 - larguraNico / 2 - 92;
+  const centroOX = inicioX + larguraNic + larguraO / 2;
+
+  // lança da pistola, saindo do O pra direita
+  const lancaY = centroY - 18;
+  const lancaFimX = inicioX + larguraNico + 205;
+  ctx.strokeStyle = '#000000';
+  ctx.lineWidth = 17;
+  ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(centroOX, lancaY); ctx.lineTo(lancaFimX, lancaY); ctx.stroke();
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 9;
+  ctx.beginPath(); ctx.moveTo(centroOX, lancaY); ctx.lineTo(lancaFimX, lancaY); ctx.stroke();
+  // bico na ponta da lança
   ctx.fillStyle = '#ffffff';
-  ctx.fillText('NICO', L / 2, A / 2 - 72);
-  ctx.font = '900 104px system-ui, sans-serif';
-  ctx.strokeText('A JATO', L / 2, A / 2 + 48);
-  ctx.fillStyle = '#bae6fd';
-  ctx.fillText('A JATO', L / 2, A / 2 + 48);
+  ctx.strokeStyle = '#000000';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.ellipse(lancaFimX + 16, lancaY, 20, 8, 0, 0, Math.PI * 2);
+  ctx.fill(); ctx.stroke();
+
+  // NICO em branco com contorno preto, igual ao logo
+  ctx.textAlign = 'left';
+  ctx.shadowColor = 'rgba(0,0,0,0.45)';
+  ctx.shadowOffsetY = 5;
+  ctx.strokeStyle = '#000000';
+  ctx.lineWidth = 13;
+  ctx.strokeText('NICO', inicioX, centroY);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillText('NICO', inicioX, centroY);
   ctx.shadowOffsetY = 0;
-  ctx.font = '44px serif';
-  ctx.fillText('💦', L / 2 - 252, A / 2 - 78);
-  ctx.fillText('💦', L / 2 + 252, A / 2 - 78);
+
+  // pistola preta dentro do O
+  ctx.save();
+  ctx.translate(centroOX - 4, centroY + 6);
+  ctx.rotate(0.32);
+  ctx.fillStyle = '#000000';
+  // corpo e cabo da pistola
+  ctx.beginPath();
+  ctx.moveTo(-17, -34);
+  ctx.lineTo(13, -34);
+  ctx.lineTo(9, -8);
+  ctx.lineTo(17, 34);
+  ctx.lineTo(1, 38);
+  ctx.lineTo(-7, 4);
+  ctx.lineTo(-18, 12);
+  ctx.lineTo(-21, -2);
+  ctx.lineTo(-12, -10);
+  ctx.closePath();
+  ctx.fill();
+  // gatilho
+  ctx.strokeStyle = '#000000';
+  ctx.lineWidth = 6;
+  ctx.beginPath();
+  ctx.moveTo(-8, 2);
+  ctx.quadraticCurveTo(-20, 16, -9, 27);
+  ctx.stroke();
+  ctx.restore();
+
+  // "a jato" pequeno, minúsculo e espaçado, embaixo da lança
+  ctx.textAlign = 'left';
+  ctx.font = '700 34px "Arial Narrow", "Liberation Sans Narrow", system-ui, sans-serif';
+  try { ctx.letterSpacing = '7px'; } catch (e) {}
+  ctx.strokeStyle = '#000000';
+  ctx.lineWidth = 7;
+  const ajatoX = inicioX + larguraNico + 18;
+  const ajatoY = lancaY + 38;
+  ctx.strokeText('a jato', ajatoX, ajatoY);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillText('a jato', ajatoX, ajatoY);
+  try { ctx.letterSpacing = '0px'; } catch (e) {}
+  ctx.restore();
+
+  // frase embaixo do logo
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
   ctx.font = '700 27px system-ui, sans-serif';
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = '#000000';
   ctx.lineWidth = 7;
   ctx.strokeText('Lavagem de calçadas • Orçamento gratuito', L / 2, A / 2 + 132);
   ctx.fillStyle = '#ffffff';
